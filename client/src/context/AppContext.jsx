@@ -3,7 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import axios from "axios";
 
-axios.defaults.baseURL = import.meta.env.VITE_BACKEND_URL;
+axios.defaults.baseURL = import.meta.env.DEV
+  ? ""
+  : import.meta.env.VITE_BACKEND_URL;
 
 const TOKEN_KEY = "molocart_token";
 const SELLER_TOKEN_KEY = "molocart_seller_token";
@@ -41,7 +43,7 @@ export const AppContextProvider = ({ children }) => {
   const [showUserLogin, setShowUserLogin] = useState(false);
   const [products, setProducts] = useState([]);
   const [cartItems, setCartItems] = useState({});
-  const [searchQuery, setSearchQuery] = useState({});
+  const [searchQuery, setSearchQuery] = useState("");
   const skipNextCartSync = useRef(false);
 
   const setUserToken = (token) => {
@@ -173,7 +175,7 @@ export const AppContextProvider = ({ children }) => {
     fetchProducts();
   }, []);
 
-  // Sync cart to backend only when user is logged in AND the change came from a local mutation
+  // Sync cart to backend only when user is logged in AND the change came from a local mutation (debounced)
   useEffect(() => {
     if (skipNextCartSync.current) {
       skipNextCartSync.current = false;
@@ -181,7 +183,7 @@ export const AppContextProvider = ({ children }) => {
     }
     if (!user) return;
 
-    const updateCart = async () => {
+    const timer = setTimeout(async () => {
       try {
         const { data } = await axios.post("/api/cart/update", { cartItems });
         if (!data.success) {
@@ -190,9 +192,9 @@ export const AppContextProvider = ({ children }) => {
       } catch (error) {
         console.error("Error updating cart:", error.message);
       }
-    };
+    }, 350);
 
-    updateCart();
+    return () => clearTimeout(timer);
   }, [cartItems, user]);
 
   const value = {
