@@ -23,14 +23,14 @@ const Cart = () => {
   const [showAddress, setShowAddress] = useState(false);
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [paymentOption, setPaymentOption] = useState("COD");
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
 
   const getCart = () => {
     let tempArray = [];
     for (const key in cartItems) {
       const product = products.find((item) => item._id === key);
       if (product) {
-        product.quantity = cartItems[key];
-        tempArray.push(product);
+        tempArray.push({ ...product, quantity: cartItems[key] });
       }
     }
     setCartArray(tempArray);
@@ -53,6 +53,7 @@ const Cart = () => {
   };
 
   const placeOrder = async () => {
+    if (isPlacingOrder) return;
     try {
       if (!selectedAddress) {
         return toast.error("Please select an address");
@@ -62,6 +63,7 @@ const Cart = () => {
         return toast.error("Your cart is empty");
       }
 
+      setIsPlacingOrder(true);
       if (paymentOption === "COD") {
         // ✅ Place order with COD
         const { data } = await axios.post("/api/order/cod", {
@@ -97,6 +99,8 @@ const Cart = () => {
       }
     } catch (error) {
       toast.error(error.message);
+    } finally {
+      setIsPlacingOrder(false);
     }
   };
 
@@ -193,12 +197,14 @@ const Cart = () => {
           </div>
         ))}
 
-        <button className="group cursor-pointer flex items-center mt-8 gap-2 text-primary font-medium">
+        <button
+          onClick={() => {
+            navigate("/products");
+            scrollTo(0, 0);
+          }}
+          className="group cursor-pointer flex items-center mt-8 gap-2 text-primary font-medium"
+        >
           <img
-            onClick={() => {
-              navigate("/products");
-              scrollTo(0, 0);
-            }}
             src={assets.arrow_right_icon_colored}
             alt="arrow"
             className="group-hover:translate-x-1 transition "
@@ -294,9 +300,14 @@ const Cart = () => {
 
         <button
           onClick={placeOrder}
-          className="w-full py-3 mt-6 cursor-pointer bg-primary text-white font-medium hover:bg-primary-dull transition"
+          disabled={isPlacingOrder}
+          className="w-full py-3 mt-6 cursor-pointer bg-primary text-white font-medium hover:bg-primary-dull transition disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {paymentOption === "COD" ? "Place Order" : "Proceed to Checkout"}
+          {isPlacingOrder
+            ? "Processing..."
+            : paymentOption === "COD"
+              ? "Place Order"
+              : "Proceed to Checkout"}
         </button>
       </div>
     </div>
