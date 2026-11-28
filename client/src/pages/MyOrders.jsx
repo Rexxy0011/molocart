@@ -50,16 +50,16 @@ const Myorders = () => {
               <div className="flex items-center mb-4 md:mb-0">
                 <div className="bg-primary/10 rounded-lg p-4">
                   <img
-                    src={item.product.image[0]}
-                    alt={item.product.name}
+                    src={item.product?.image[0] || ""}
+                    alt={item.product?.name || "Product"}
                     className="w-16 h-16"
                   />
                 </div>
                 <div className="ml-4">
                   <h2 className="text-xl font-medium text-gray-800">
-                    {item.product.name}
+                    {item.product?.name || "Deleted product"}
                   </h2>
-                  <p>Category: {item.product.category}</p>
+                  <p>Category: {item.product?.category || "N/A"}</p>
                 </div>
               </div>
               <div className="flex flex-col justify-center md:ml-8 mb-4 md:mb-0">
@@ -69,7 +69,7 @@ const Myorders = () => {
               </div>
               <p className="text-primary text-lg font-medium">
                 Amount : {currency}
-                {item.product.offerPrice * item.quantity}
+                {(item.product?.offerPrice || 0) * item.quantity}
               </p>
             </div>
           ))}
