@@ -15,7 +15,7 @@ const ProductCard = ({ product }) => {
           );
           scrollTo(0, 0);
         }}
-        className="border border-gray-500/20 rounded-md px-3 py-2 bg-white w-full sm:w-[250px] md:w-[220px] flex-shrink-0"
+        className="border border-gray-500/20 rounded-md px-3 py-2 bg-white w-full"
       >
         {/* Product Image */}
         <div className="group cursor-pointer flex items-center justify-center px-2">
@@ -42,7 +42,7 @@ const ProductCard = ({ product }) => {
                   key={i}
                   src={i < 4 ? assets.star_icon : assets.star_dull_icon}
                   alt="star"
-                  className="md-w-3.5 w-3"
+                  className="md:w-3.5 w-3"
                 />
               ))}
             <p>({4})</p>
