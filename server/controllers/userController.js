@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -84,7 +85,7 @@ export const login = async (req, res) => {
 export const isAuth = async (req, res) => {
   try {
     const userId = req.userId;
-    const user = await User.findById(userId).select("-password");
+    const user = await User.findById(userId).select("-password -resetOtp -resetOtpExpireAt");
     return res.json({ success: true, user });
   } catch (error) {
     console.log(error.message);
@@ -95,4 +96,78 @@ export const isAuth = async (req, res) => {
 // Logout User : /api/user/logout (no-op server-side; client just drops the token)
 export const logout = async (_req, res) => {
   return res.json({ success: true, message: "Logged Out" });
+};
+
+// Send 6-digit password reset OTP : /api/user/forgot-password
+export const sendResetOtp = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.json({ success: false, message: "Email is required" });
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.json({ success: false, message: "No account found with that email" });
+    }
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    user.resetOtp = await bcrypt.hash(otp, 10);
+    user.resetOtpExpireAt = Date.now() + 10 * 60 * 1000; // 10 minutes
+    await user.save();
+
+    // TODO: Plug in Nodemailer / Resend here for production email delivery
+    console.log(`[Password Reset OTP] ${email}: ${otp}`);
+
+    const response = {
+      success: true,
+      message: "Reset code generated (valid for 10 minutes)",
+    };
+    if (process.env.NODE_ENV !== "production") {
+      response.devOtp = otp;
+    }
+    return res.json(response);
+  } catch (error) {
+    console.log(error.message);
+    return res.json({ success: false, message: error.message });
+  }
+};
+
+// Verify OTP and reset password : /api/user/reset-password
+export const resetPassword = async (req, res) => {
+  try {
+    const { email, otp, newPassword } = req.body;
+    if (!email || !otp || !newPassword) {
+      return res.json({ success: false, message: "Email, code, and new password are required" });
+    }
+    if (newPassword.length < 6) {
+      return res.json({ success: false, message: "Password must be at least 6 characters" });
+    }
+
+    const user = await User.findOne({ email });
+    if (!user || !user.resetOtp) {
+      return res.json({ success: false, message: "Invalid or expired reset code" });
+    }
+    if (user.resetOtpExpireAt < Date.now()) {
+      user.resetOtp = "";
+      user.resetOtpExpireAt = 0;
+      await user.save();
+      return res.json({ success: false, message: "Reset code has expired" });
+    }
+
+    const isValid = await bcrypt.compare(String(otp).trim(), user.resetOtp);
+    if (!isValid) {
+      return res.json({ success: false, message: "Invalid reset code" });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.resetOtp = "";
+    user.resetOtpExpireAt = 0;
+    await user.save();
+
+    return res.json({ success: true, message: "Password reset successfully" });
+  } catch (error) {
+    console.log(error.message);
+    return res.json({ success: false, message: error.message });
+  }
 };
