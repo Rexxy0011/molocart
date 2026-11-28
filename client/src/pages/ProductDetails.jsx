@@ -13,13 +13,22 @@ const ProductDetails = () => {
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [thumbnail, setThumbnail] = useState(null);
 
-  // ✅ find related products
+  // ✅ find related products (same category first, fallback to other products so it's never empty)
   useEffect(() => {
     if (product && products.length > 0) {
-      let productsCopy = products.filter(
-        (item) => product.category === item.category
+      const sameCategory = products.filter(
+        (item) =>
+          item.inStock &&
+          item._id !== product._id &&
+          product.category === item.category
       );
-      setRelatedProducts(productsCopy.slice(0, 5));
+      const otherProducts = products.filter(
+        (item) =>
+          item.inStock &&
+          item._id !== product._id &&
+          product.category !== item.category
+      );
+      setRelatedProducts([...sameCategory, ...otherProducts].slice(0, 5));
     }
   }, [products, product]);
 
@@ -97,18 +106,24 @@ const ProductDetails = () => {
               {product.price}
             </p>
             <p className="text-2xl font-medium">
-              MRP: {currency}
+              Price: {currency}
               {product.offerPrice}
             </p>
             <span className="text-gray-500/70">(inclusive of all taxes)</span>
           </div>
 
-          <p className="text-base font-medium mt-6">About Product</p>
-          <ul className="list-disc ml-4 text-gray-500/70">
-            {product.description.map((desc, index) => (
-              <li key={index}>{desc}</li>
-            ))}
-          </ul>
+          {product.description?.filter((d) => d?.trim()).length > 0 && (
+            <>
+              <p className="text-base font-medium mt-6">About Product</p>
+              <ul className="list-disc ml-4 text-gray-500/70">
+                {product.description
+                  .filter((d) => d?.trim())
+                  .map((desc, index) => (
+                    <li key={index}>{desc}</li>
+                  ))}
+              </ul>
+            </>
+          )}
 
           <div className="flex items-center mt-10 gap-4 text-base">
             <button
@@ -138,9 +153,9 @@ const ProductDetails = () => {
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-6 lg:grid-cols-5 mt-6 w-full">
           {relatedProducts
-            .filter(() => product.inStock)
-            .map((product, index) => (
-              <ProductCard key={index} product={product} />
+            .filter((item) => item.inStock)
+            .map((item) => (
+              <ProductCard key={item._id} product={item} />
             ))}
         </div>
 
