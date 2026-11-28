@@ -5,6 +5,32 @@ import Order from "../models/Order.js";
 import User from "../models/User.js";
 import axios from "axios";
 
+// Helper: validate items, check stock, and compute total in a single DB query
+const calculateOrderAmount = async (items) => {
+  const productIds = items.map((item) => item.product);
+  const products = await Product.find({ _id: { $in: productIds } });
+  const productMap = new Map(products.map((p) => [p._id.toString(), p]));
+
+  let amount = 0;
+  for (const item of items) {
+    const qty = Number(item.quantity);
+    if (!Number.isInteger(qty) || qty < 1) {
+      return { error: "Invalid item quantity" };
+    }
+    const product = productMap.get(String(item.product));
+    if (!product) {
+      return { error: `Product ${item.product} not found` };
+    }
+    if (!product.inStock) {
+      return { error: `${product.name} is out of stock` };
+    }
+    amount += product.offerPrice * qty;
+  }
+
+  amount += Math.floor(amount * 0.02);
+  return { amount };
+};
+
 // ✅ Place Order (Cash on Delivery)
 export const placeOrderCOD = async (req, res) => {
   try {
@@ -15,19 +41,10 @@ export const placeOrderCOD = async (req, res) => {
       return res.json({ success: false, message: "Invalid data" });
     }
 
-    let amount = 0;
-    for (const item of items) {
-      const product = await Product.findById(item.product);
-      if (!product) {
-        return res.json({
-          success: false,
-          message: `Product ${item.product} not found`,
-        });
-      }
-      amount += product.offerPrice * item.quantity;
+    const { amount, error } = await calculateOrderAmount(items);
+    if (error) {
+      return res.json({ success: false, message: error });
     }
-
-    amount += Math.floor(amount * 0.02);
 
     await Order.create({
       userId,
@@ -95,19 +112,10 @@ export const placeOrderKorapay = async (req, res) => {
       return res.json({ success: false, message: "User not found" });
     }
 
-    let amount = 0;
-    for (const item of items) {
-      const product = await Product.findById(item.product);
-      if (!product) {
-        return res.json({
-          success: false,
-          message: `Product ${item.product} not found`,
-        });
-      }
-      amount += product.offerPrice * item.quantity;
+    const { amount, error } = await calculateOrderAmount(items);
+    if (error) {
+      return res.json({ success: false, message: error });
     }
-
-    amount += Math.floor(amount * 0.02);
 
     const order = await Order.create({
       userId,
@@ -206,6 +214,10 @@ export const verifyKorapayPayment = async (req, res) => {
 
     if (order.isPaid) {
       return res.json({ success: true, message: "Payment already verified" });
+    }
+
+    if (Number(data.amount) < Math.round(order.amount)) {
+      return res.json({ success: false, message: "Payment amount mismatch" });
     }
 
     order.isPaid = true;
