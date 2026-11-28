@@ -17,23 +17,20 @@ const port = process.env.PORT || 4000;
 // =============================
 // CORS CONFIG (EXPRESS v5 SAFE)
 // =============================
-app.use(
-  cors({
-    origin: [
-      "http://localhost:5173",
-      "http://localhost:5174",
-      "http://localhost:5175",
-      "http://localhost:5176",
-      "https://molocart.vercel.app",
-    ],
-    credentials: true,
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Seller-Token"],
-  })
-);
+const corsOptions = {
+  origin: [
+    /^http:\/\/localhost:\d+$/,
+    "https://molocart.vercel.app",
+  ],
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Seller-Token"],
+};
+
+app.use(cors(corsOptions));
 
 // Handle OPTIONS for ALL routes (Express v5)
-app.options(/.*/, cors());
+app.options(/.*/, cors(corsOptions));
 
 // =============================
 // JSON + Cookies
