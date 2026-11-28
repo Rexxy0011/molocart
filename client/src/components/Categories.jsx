@@ -12,18 +12,20 @@ const Categories = () => {
         {categories.map((category, index) => (
           <div
             key={index}
-            className="group cursor-pointer py-5 px-3 gap-2 rounded-lg flex flex-col justify-center items-center"
+            className="group cursor-pointer py-5 px-3 gap-2 rounded-lg flex flex-col justify-start items-center text-center"
             style={{ backgroundColor: category.bgColor }}
             onClick={() => {
               navigate(`/products/${category.path.toLowerCase()}`); // ✅ lowercase correctly
               scrollTo(0, 0);
             }}
           >
-            <img
-              className="group-hover:scale-108 transition max-w-28" // ✅ fixed scale
-              src={category.image}
-              alt={category.text}
-            />
+            <div className="h-24 flex items-center justify-center">
+              <img
+                className="group-hover:scale-108 transition max-w-28 max-h-24 object-contain" // ✅ fixed scale
+                src={category.image}
+                alt={category.text}
+              />
+            </div>
             <p className="text-sm font-medium">{category.text}</p>
           </div>
         ))}

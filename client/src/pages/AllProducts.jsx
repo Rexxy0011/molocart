@@ -27,13 +27,21 @@ const AllProducts = () => {
       </div>
 
       {/* Products Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-6 mt-6">
-        {filteredProducts
-          .filter((product) => product.inStock)
-          .map((product, index) => (
-            <ProductCard key={index} product={product} />
-          ))}
-      </div>
+      {filteredProducts.filter((product) => product.inStock).length > 0 ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-6 mt-6">
+          {filteredProducts
+            .filter((product) => product.inStock)
+            .map((product) => (
+              <ProductCard key={product._id} product={product} />
+            ))}
+        </div>
+      ) : (
+        <div className="flex items-center justify-center h-[40vh]">
+          <p className="text-xl font-medium text-gray-500">
+            No products found
+          </p>
+        </div>
+      )}
     </div>
   );
 };
