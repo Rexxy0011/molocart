@@ -21,7 +21,7 @@ const BottomBanner = () => {
             <div key={index} className="flex items-center gap-4 mt-2">
               <img
                 src={feature.icon}
-                alt="feature.title"
+                alt={feature.title}
                 className="md:w-11 w-9"
               />
               <div>
