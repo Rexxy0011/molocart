@@ -10,6 +10,7 @@ import productRouter from "./routes/productRoute.js";
 import cartRouter from "./routes/cartRoute.js";
 import addressRouter from "./routes/addressRoute.js";
 import orderRouter from "./routes/orderRoute.js";
+import blockDemoMutations from "./middlewares/blockDemoMutations.js";
 
 const app = express();
 const port = process.env.PORT || 4000;
@@ -23,7 +24,7 @@ const corsOptions = {
     "https://molocart.vercel.app",
   ],
   credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "X-Seller-Token"],
 };
 
@@ -52,6 +53,9 @@ app.get("/", (req, res) => res.send("API is working!"));
 // =============================
 // Main Routes
 // =============================
+// Global read-only guard for Demo Admin sessions across all API routes
+app.use("/api", blockDemoMutations);
+
 app.use("/api/user", userRouter);
 app.use("/api/seller", sellerRouter);
 app.use("/api/product", productRouter);
