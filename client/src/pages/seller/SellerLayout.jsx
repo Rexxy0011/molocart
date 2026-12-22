@@ -4,7 +4,14 @@ import { useAppContext } from "../../context/AppContext";
 import { toast } from "react-hot-toast";
 
 const SellerLayout = () => {
-  const { setSellerToken, setIsSeller, navigate } = useAppContext();
+  const {
+    setSellerToken,
+    setIsSeller,
+    isDemoSeller,
+    setIsDemoSeller,
+    navigate,
+    axios,
+  } = useAppContext();
 
   const sidebarLinks = [
     { name: "Add product", path: "/seller", icon: assets.add_icon },
@@ -15,12 +22,16 @@ const SellerLayout = () => {
     },
     { name: "orders", path: "/seller/orders", icon: assets.order_icon },
   ];
+
   const logout = () => {
+    axios.get("/api/seller/logout").catch(() => {});
     setSellerToken(null);
     setIsSeller(false);
+    setIsDemoSeller(false);
     toast.success("Logged out");
     navigate("/");
   };
+
   return (
     <>
       <div className="flex items-center justify-between px-4 md:px-8 border-b border-gray-300 py-3 bg-white">
@@ -31,16 +42,38 @@ const SellerLayout = () => {
             alt="logo"
           />
         </Link>
-        <div className="flex items-center gap-5 text-gray-500">
-          <p>Hi! Admin</p>
+        <div className="flex items-center gap-4 text-gray-500">
+          <div className="flex items-center gap-2">
+            <p>{isDemoSeller ? "Hi! Demo Admin" : "Hi! Admin"}</p>
+            {isDemoSeller && (
+              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                Read-Only
+              </span>
+            )}
+          </div>
           <button
             onClick={logout}
-            className="border rounded-full text-sm px-4 py-1"
+            className="border rounded-full text-sm px-4 py-1 cursor-pointer hover:bg-gray-50 transition"
           >
             Logout
           </button>
         </div>
       </div>
+
+      {isDemoSeller && (
+        <div
+          role="status"
+          className="px-4 md:px-8 py-2.5 bg-amber-50 border-b border-amber-200 text-amber-900 text-xs sm:text-sm flex items-center gap-2"
+        >
+          <span aria-hidden="true">🔒</span>
+          <p>
+            <span className="font-semibold">Demo Admin Mode (Read-Only)</span> —
+            Explore all dashboards and data freely. Edits, uploads, and
+            deletions are disabled.
+          </p>
+        </div>
+      )}
+
       <div className="flex">
         <div className="md:w-64 w-16 border-r h-[95vh] text-base border-gray-300 pt-4 flex flex-col">
           {sidebarLinks.map((item) => (

@@ -46,7 +46,8 @@ const AddProduct = () => {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error(error.message);
+      if (error.isDemoReadOnly) return;
+      toast.error(error.response?.data?.message || error.message);
     }
   };
 

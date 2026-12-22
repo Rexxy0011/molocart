@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useAppContext } from "../../context/AppContext";
-import { dummyOrders, assets } from "../../assets/assets";
+import { assets } from "../../assets/assets";
 import toast from "react-hot-toast";
 
 const Orders = () => {
@@ -16,7 +16,8 @@ const Orders = () => {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error(error.message);
+      if (error.isDemoReadOnly) return;
+      toast.error(error.response?.data?.message || error.message);
     }
   };
   useEffect(() => {
@@ -26,7 +27,10 @@ const Orders = () => {
     <div className="no-scrollbar flex-1 h-[95vh] overflow-y-scroll">
       <div className="md:p-10 p-4 space-y-4">
         <h2 className="text-lg font-medium">Orders List</h2>
-        {orders.map((order, index) => (
+        {orders.length === 0 ? (
+          <p className="text-sm text-gray-500 py-8">No orders yet.</p>
+        ) : (
+          orders.map((order, index) => (
           <div
             key={index}
             className="flex flex-col  md:items-center md:flex-row gap-5 justify-between p-5 max-w-4xl rounded-md border border-gray-300"
@@ -83,7 +87,8 @@ const Orders = () => {
               <p>Payment: {order.isPaid ? "Paid" : "Pending"}</p>
             </div>
           </div>
-        ))}
+        ))
+        )}
       </div>
     </div>
   );

@@ -31,7 +31,34 @@ axios.interceptors.request.use((config) => {
   return config;
 });
 
-export const AppContext = createContext();
+// Handle server-enforced Demo Admin read-only rejections gracefully across the app.
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (
+      error.response?.status === 403 &&
+      error.response?.data?.code === "DEMO_READ_ONLY"
+    ) {
+      error.isDemoReadOnly = true;
+      toast(
+        error.response.data.message ||
+          "Demo Admin mode is read-only. Changes are disabled.",
+        {
+          id: "demo-read-only",
+          icon: "🔒",
+          style: {
+            background: "#FFFBEB",
+            color: "#92400E",
+            border: "1px solid #FDE68A",
+          },
+        }
+      );
+    }
+    return Promise.reject(error);
+  }
+);
+
+const AppContext = createContext();
 
 export const AppContextProvider = ({ children }) => {
   const currency = import.meta.env.VITE_CURRENCY;
@@ -39,6 +66,7 @@ export const AppContextProvider = ({ children }) => {
 
   const [user, setUser] = useState(null);
   const [isSeller, setIsSeller] = useState(false);
+  const [isDemoSeller, setIsDemoSeller] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
   const [showUserLogin, setShowUserLogin] = useState(false);
   const [products, setProducts] = useState([]);
@@ -56,13 +84,22 @@ export const AppContextProvider = ({ children }) => {
     else localStorage.removeItem(SELLER_TOKEN_KEY);
   };
 
-  // Fetch seller status
+  // Fetch seller status (including read-only demo mode flag)
   const fetchSeller = async () => {
     try {
       const { data } = await axios.get("/api/seller/is-auth");
-      setIsSeller(data.success);
+      if (data.success) {
+        setIsSeller(true);
+        setIsDemoSeller(Boolean(data.isDemo));
+      } else {
+        setSellerToken(null);
+        setIsSeller(false);
+        setIsDemoSeller(false);
+      }
     } catch {
+      setSellerToken(null);
       setIsSeller(false);
+      setIsDemoSeller(false);
     }
   };
 
@@ -190,7 +227,9 @@ export const AppContextProvider = ({ children }) => {
           toast.error(data.message);
         }
       } catch (error) {
-        console.error("Error updating cart:", error.message);
+        if (!error.isDemoReadOnly) {
+          console.error("Error updating cart:", error.message);
+        }
       }
     }, 350);
 
@@ -203,6 +242,8 @@ export const AppContextProvider = ({ children }) => {
     setUser,
     isSeller,
     setIsSeller,
+    isDemoSeller,
+    setIsDemoSeller,
     showUserLogin,
     setShowUserLogin,
     products,
@@ -227,4 +268,5 @@ export const AppContextProvider = ({ children }) => {
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAppContext = () => useContext(AppContext);
