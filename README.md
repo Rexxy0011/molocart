@@ -1,40 +1,45 @@
 # MoloCart
 
-MoloCart is a full-stack online grocery shopping platform built with the MERN stack (MongoDB, Express v5, React 19, Node.js), Tailwind CSS v4, Cloudinary media storage, and Korapay + Cash on Delivery checkout.
+I built MoloCart as a full-stack online grocery store where shoppers can
+browse fresh groceries, manage their cart and pay online or on delivery,
+with a seller portal to manage products and orders.
 
-## Features
+Live demo: https://molocart.vercel.app
 
-- **Customer Storefront (`/`)**: Category browsing, live search, product details with related products, persistent shopping cart, saved delivery addresses, Korapay online checkout & COD orders, and JWT auth with 6-digit OTP password reset.
-- **Seller / Admin Portal (`/seller`)**: Add products with Cloudinary uploads, manage product stock availability, and inspect customer orders.
-- **Read-Only Demo Admin Mode**: Safe, server-enforced read-only preview of the Admin portal for recruiters and reviewers.
+Admin demo (read-only): https://molocart.vercel.app/seller — click **Try Demo Admin (Read-Only)** to explore the seller dashboard without needing credentials.
 
-## Live Demo Access
+## What it does
+- browse groceries by category, best sellers and live search
+- view product details, gallery images and related items
+- manage a persistent shopping cart synced to your account
+- save delivery addresses and checkout with Korapay or Cash on Delivery
+- sign up, log in and reset passwords with a 6-digit OTP flow
+- add products with Cloudinary image uploads and toggle stock in the seller portal
+- track orders from both the customer and seller views
+- explore the seller portal safely in server-enforced read-only Demo Admin mode
 
-Recruiters and hiring managers can explore the Admin / Seller dashboard safely without needing credentials:
+## Stack
+React, Vite, Tailwind CSS, Node.js, Express, MongoDB, Cloudinary, Korapay
 
-1. Navigate to **`/seller`** (e.g. `https://molocart.vercel.app/seller`).
-2. Click the **"Try Demo Admin (Read-Only)"** button below the login form.
-3. Browse the **Product List**, **Orders**, and **Add Product** views freely.
+## Running it locally
 
-> All mutating actions (creating products, toggling stock, uploading media, triggering payments, or resetting passwords) are enforced read-only at the API layer (`HTTP 403 DEMO_READ_ONLY`) so live data and external storage remain protected.
-
-## Local Development
-
-### 1. Backend (`server/`)
+Backend:
 ```bash
 cd server
-cp .env.example .env   # Fill in your MongoDB, JWT, Cloudinary, Korapay & admin values
 npm install
-npm run seed:demo      # Optional: ensures Demo Admin & non-destructive starter data if DB is empty
+cp .env.example .env
 npm run server
 ```
 
-Set `ENABLE_DEMO_ADMIN=true` in `server/.env` (and in your Vercel backend environment variables) to enable the 1-click Demo Admin endpoint (`POST /api/seller/demo-login`).
-
-### 2. Frontend (`client/`)
+Frontend:
 ```bash
 cd client
-cp .env.example .env
 npm install
+cp .env.example .env
 npm run dev
 ```
+
+You will need your own keys in `server/.env` and `client/.env`. Check `server/.env.example`
+and `client/.env.example` for the full list.
+
+Built by Rex.
